@@ -7,6 +7,9 @@ import { fileURLToPath } from 'url';
 
 import connectDB from './config/database.js';
 import organizationRoutes from './routes/organization.routes.js';
+import eventRoutes from './routes/event.routes.js';
+import publicRoutes from './routes/public.routes.js';
+import uploadRoutes from './routes/upload.routes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -32,7 +35,9 @@ app.get('/', (req, res) => {
 });
 
 app.use('/api/organizations', organizationRoutes);
-
+app.use('/api/events', eventRoutes);
+app.use('/api/public', publicRoutes);
+app.use('/api/uploads', uploadRoutes);
 // Unknown API routes
 app.use('/api', (req, res) => {
     res.status(404).json({ message: 'API route not found' });

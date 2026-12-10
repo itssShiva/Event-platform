@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import Organization from '../models/organization.model.js';
 import generateTokenAndSetCookie from '../services/genToken.js';
+import { storeImage } from '../services/image.service.js';
 
 const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value));
 const isPhone = (value) => /^[+]?[\d\s-]{10,15}$/.test(String(value));
@@ -36,18 +37,6 @@ export const register = async (req, res) => {
             });
         }
 
-        if (logo && !String(logo).startsWith('data:image/')) {
-            return res.status(400).json({
-                message: 'Logo must be an image file',
-            });
-        }
-
-        if (logo && String(logo).length > 2800000) {
-            return res.status(400).json({
-                message: 'Logo is too large. Please use an image under 2 MB.',
-            });
-        }
-
         const existingOrganization = await Organization.findOne({
             email: normalizedEmail,
         });
@@ -55,6 +44,17 @@ export const register = async (req, res) => {
         if (existingOrganization) {
             return res.status(409).json({
                 message: 'An account with this email already exists',
+            });
+        }
+
+        const logoResult = await storeImage(
+            logo,
+            'event-platform/organizations'
+        );
+
+        if (logoResult.error) {
+            return res.status(logoResult.status || 400).json({
+                message: logoResult.error,
             });
         }
 
@@ -66,7 +66,7 @@ export const register = async (req, res) => {
             email: normalizedEmail,
             phone: String(phone).trim(),
             passwordHash,
-            logo: logo || '',
+            logo: logoResult.value || '',
             description: description
                 ? String(description).trim().slice(0, 1000)
                 : '',
@@ -218,19 +218,18 @@ export const updateProfile = async (req, res) => {
         }
 
         if (logo !== undefined) {
-            if (logo && !String(logo).startsWith('data:image/')) {
-                return res.status(400).json({
-                    message: 'Logo must be an image file',
+            const result = await storeImage(
+                logo,
+                `event-platform/${req.orgId}/organizations`
+            );
+
+            if (result.error) {
+                return res.status(result.status || 400).json({
+                    message: result.error,
                 });
             }
 
-            if (logo && String(logo).length > 2800000) {
-                return res.status(400).json({
-                    message: 'Logo is too large. Please use an image under 2 MB.',
-                });
-            }
-
-            organization.logo = logo || '';
+            organization.logo = result.value || '';
         }
 
         await organization.save();
