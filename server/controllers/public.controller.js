@@ -369,7 +369,7 @@ export const registerForEvent = async (req, res) => {
                 $expr: { $lt: ['$sold', '$quantity'] },
             },
             { $inc: { sold: 1 } },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (!reservedTicket) {
@@ -387,7 +387,7 @@ export const registerForEvent = async (req, res) => {
                 },
             },
             { $inc: { registeredCount: 1 } },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (!reservedEvent) {

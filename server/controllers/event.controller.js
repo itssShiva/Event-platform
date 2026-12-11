@@ -22,6 +22,23 @@ function parseDate(value) {
     return Number.isNaN(date.getTime()) ? null : date;
 }
 
+function isPastDate(value) {
+    const date = new Date(value);
+    const dateOnly = Date.UTC(
+        date.getUTCFullYear(),
+        date.getUTCMonth(),
+        date.getUTCDate()
+    );
+    const today = new Date();
+    const todayOnly = Date.UTC(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate()
+    );
+
+    return dateOnly < todayOnly;
+}
+
 function cleanTheme(input) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) {
         return { error: 'Theme must be an object' };
@@ -313,6 +330,13 @@ export const createEvent = async (req, res) => {
             return res.status(400).json({ message: 'A valid event date is required' });
         }
 
+        if (isPastDate(eventDate)) {
+            return res.status(400).json({
+                message:
+                    'Event date cannot be in the past. Choose today or a future date.',
+            });
+        }
+
         const startTime = cleanText(req.body.startTime, 5);
         const endTime = cleanText(req.body.endTime, 5);
 
@@ -481,6 +505,18 @@ export const updateEvent = async (req, res) => {
             if (!eventDate) {
                 return res.status(400).json({
                     message: 'A valid event date is required',
+                });
+            }
+
+            const currentDate = event.date
+                ? new Date(event.date).toISOString().slice(0, 10)
+                : null;
+            const nextDate = eventDate.toISOString().slice(0, 10);
+
+            if (currentDate !== nextDate && isPastDate(eventDate)) {
+                return res.status(400).json({
+                    message:
+                        'Event date cannot be in the past. Choose today or a future date.',
                 });
             }
 
