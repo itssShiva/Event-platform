@@ -90,7 +90,7 @@ npm install
 npm run dev
 ```
 
-The client runs at `http://localhost:5173` and proxies `/api` to the server.
+The client runs at `http://localhost:5173`. In development it proxies `/api` to the server. This proxy only exists in the Vite dev server and is not part of a production build.
 
 ### Production build
 
@@ -98,6 +98,20 @@ The client runs at `http://localhost:5173` and proxies `/api` to the server.
 cd client
 npm run build
 ```
+
+## Deploying on Vercel
+
+The app is deployed as two Vercel projects:
+
+1. **API project** — Root directory `server`. Add `MONGO_URI`, `JWT_SECRET`, the Cloudinary variables, and the optional SMTP variables in the Vercel project settings.
+2. **Client project** — Root directory `client`. Vercel detects Vite and builds with `npm run build` into `dist`.
+
+`client/vercel.json` handles two things that the Vite dev proxy does not do in production:
+
+- It proxies `/api/*` to the deployed API, so the browser sees one origin and the httpOnly auth cookie stays first-party.
+- It rewrites other paths to `/index.html`, so React Router deep links such as `/dashboard`, `/event/:slug` and `/confirmation/:code` work on refresh or when opened directly.
+
+If the API deployment URL changes, update it in `client/vercel.json` and in `client/vite.config.js`. Commit `client/vercel.json` and redeploy the client after changing it. The file must live in the Vercel project's Root Directory, so keep the client project's root set to `client`. If the client project is configured from the repository root instead, move `vercel.json` to the repository root and point its `outputDirectory` at `client/dist`.
 
 ## Main routes
 

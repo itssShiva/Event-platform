@@ -1,6 +1,8 @@
 import bcrypt from 'bcrypt';
 import Organization from '../models/organization.model.js';
-import generateTokenAndSetCookie from '../services/genToken.js';
+import generateTokenAndSetCookie, {
+    getAuthCookieOptions,
+} from '../services/genToken.js';
 import { storeImage } from '../services/image.service.js';
 
 const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value));
@@ -143,11 +145,7 @@ export const login = async (req, res) => {
 
 // Logout the organization
 export const logout = (req, res) => {
-    res.clearCookie('token', {
-        httpOnly: true,
-        sameSite: 'strict',
-        secure: process.env.NODE_ENV === 'production',
-    });
+    res.clearCookie('token', getAuthCookieOptions());
 
     return res.status(200).json({
         message: 'Logged out successfully',
